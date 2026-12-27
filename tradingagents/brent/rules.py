@@ -58,7 +58,7 @@ class Setup:
     armed_at: str            # ISO time of the trigger candle's close
     expires_at: str
     trigger: dict = field(default_factory=dict)
-    status: str = "armed"    # armed | alerted | invalidated | expired | suppressed
+    status: str = "armed"    # armed | alerted | invalidated | expired | suppressed | stopped
     news: list = field(default_factory=list)
     news_error: str = ""
 

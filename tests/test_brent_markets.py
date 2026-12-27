@@ -62,3 +62,34 @@ def test_shipped_market_configs_are_research_only_with_their_own_journals():
         assert c.eia_family == (c.instrument == "WTICO_USD")
         seen.add(c.instrument)
     assert seen == {"XAU_USD", "WTICO_USD", "EUR_USD", "NAS100_USD", "USD_CAD"}
+
+
+def test_a_stopped_setup_is_recorded_but_never_traded_and_the_others_carry_on(tmp_path):
+    """stopped_setups (2026-12-26, Irakli): a strategy that fails its history test leaves the live desk."""
+    from datetime import UTC, datetime, timedelta
+
+    from tests.test_brent_families import A, bar
+    day = datetime(2026, 11, 11, 14, 0, tzinfo=UTC)             # 09:00 ET: an ORB_NY range, then a break of it
+    candles = [bar(day, 100, 100.4, 99.9, 100.2), bar(day + timedelta(minutes=15), 100.2, 100.5, 100.0, 100.3),
+               bar(day + timedelta(minutes=45), 100.3, 100.8, 100.3, 100.7)]
+    for stopped in ([], ["BREAKOUT", "ORB_NY"], ["FAILED_BREAK"]):
+        mon, sender, store, clock = market(tmp_path / str(len(stopped)), stopped_setups=stopped)
+        for _ in range(3):                                       # a BREAKOUT sits in its zone the whole time
+            mon.tick()
+            clock.advance(60)
+        mon.st["family_bars"] = []
+        for b in candles:
+            mon.on_family_bar(b, b["time"] + timedelta(minutes=15), A)
+        off = "BREAKOUT" in stopped
+        signals = [e["setup"]["kind"] for e in store.events() if e["event"] == "signal"]
+        assert signals == ([] if off else ["BREAKOUT"])
+        assert bool([t for t in sender.texts if "RESEARCH CALL" in t]) != off
+        seen = {e["setup"]["kind"]: e["setup"]["status"] for e in store.events() if e["event"] in ("watch", "family_setup")}
+        assert seen["BREAKOUT"] == seen["ORB_NY"] == ("stopped" if off else "armed")   # detection still on record
+        assert BrentConfig(stopped_setups=stopped).config_hash() == BrentConfig().config_hash()   # counts carry on
+
+
+def test_a_misspelled_stopped_setup_is_refused():
+    import pytest
+    with pytest.raises(ValueError, match="stopped_setups"):
+        BrentConfig(stopped_setups=["ORB_LODNON"])

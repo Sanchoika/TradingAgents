@@ -96,6 +96,9 @@ class BrentConfig:
     # Research families v1 (docs/brent-research-families-v1.md): new setup families as graded
     # research calls only (never real alerts); a daily cap across all research cards.
     research_families: bool = True
+    # Setups that failed their history test (2026-12-26, Irakli): still detected and journaled as "stopped", never
+    # traded on paper, alerted or sent. Not a rule field, so the other setups keep their counts.
+    stopped_setups: list[str] = field(default_factory=list)
     # Multi-market desk v1 (docs/multi-market-desk-v1.md): other markets run as separate research-only
     # instances. Defaults keep Brent exactly as it is.
     research_only: bool = False     # True: never a real alert (combined arm); research cards only
@@ -137,6 +140,10 @@ class BrentConfig:
         h, _, m = self.orb_ny_start.partition(":")
         if not (h.isdigit() and m.isdigit() and 0 <= int(h) <= 22 and int(m) in (0, 15, 30, 45)):
             raise ValueError("orb_ny_start must be HH:MM on the 15-minute grid")
+        from .lab import BASES   # not at the top: lab -> families -> rules -> config
+
+        if unknown := sorted(set(self.stopped_setups) - set(BASES)):
+            raise ValueError(f"unknown stopped_setups: {', '.join(unknown)}")   # a typo would leave it trading
 
     def config_hash(self) -> str:
         rules = {k: asdict(self)[k] for k in RULE_FIELDS}

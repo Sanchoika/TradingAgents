@@ -96,3 +96,9 @@ The same go/no-go rule as Brent, **per market and per family**: checkpoint at 30
 - **NAS100:** `orb_ny_start = "09:30"`. The ORB_NY family on this desk uses the 09:30–10:00 ET range, labelled `families-v1.1`, and its count restarts.
 - **Unchanged:** the other desks and Brent stay at 09:00 (`families-v1`).
 
+## Stopped setups (2026-12-26)
+
+- **Rule (Irakli):** history first. A setup that fails its historical test (the whole likely range of its average R after costs is below 0) leaves the live desks. New ideas go live on paper only after they pass one.
+- **`stopped_setups` (config list, default empty):** a listed setup is still detected and journaled with the status `stopped`, but gets no paper trade, card, alert or lab twin. The other setups are unchanged, and it is not a rule field, so they keep their counts. A misspelled name is refused at start.
+- **NAS100:** BREAKOUT, ORB_LONDON and RANGE_REVERSAL are stopped.
+- **Undo:** remove the name from the list and restart that desk.

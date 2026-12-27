@@ -371,6 +371,8 @@ class Monitor:
                     other["end_reason"] = f"opposite setup {s.kind} {s.direction} armed"
                     self.store.write("setup_end", key=other["key"], status="invalidated",
                                      reason=f"opposite setup {s.kind} {s.direction} armed")
+            if s.kind in self.cfg.stopped_setups:
+                s.status = "stopped"
             self.st["seen_keys"].append(s.key)
             self.st["setups"][s.key] = s.to_dict()
             self.store.write("watch", key=s.key, setup=s.to_dict())
@@ -885,6 +887,8 @@ class Monitor:
                 continue
             seen.append(s.key)
             del seen[:-500]
+            if s.kind in self.cfg.stopped_setups:
+                s.status = "stopped"
             fam[s.key] = s.to_dict()
             self.store.write("family_setup", key=s.key, family=s.kind, setup=s.to_dict(),
                              version=families.version(self.cfg.orb_ny_start))
