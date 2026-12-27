@@ -263,6 +263,28 @@ def test_quote_errors_suppress_and_log_ops_note_quietly(tmp_path):
     assert len(logged) == 1                            # logged once per half hour
 
 
+def test_a_repeated_chart_error_is_logged_with_a_count_not_every_loop(tmp_path):
+    mon, client, sender, clock, store = make(tmp_path)
+    mon.tick()
+    good, client.candles = client.candles, lambda *a: (_ for _ in ()).throw(RuntimeError("HTTP 401"))
+    clock.advance(31 * 60)
+    for _ in range(240):       # every second loop falls inside the retry wait, which is not a success
+        mon.tick()
+        clock.advance(11)
+    rows = [e for e in store.events() if e["event"] == "context_error"]
+    assert [e["count"] for e in rows] == [1, 10, 100]
+    assert "HTTP 401" in rows[0]["error"] and mon.st["context_error"]   # still blocks entries
+    client.candles = good
+    clock.advance(21)
+    mon.tick()
+    mon.tick()
+    assert [e["after_errors"] for e in store.events() if e["event"] == "context_ok"] == [120]   # one row at the end
+    client.candles = lambda *a: (_ for _ in ()).throw(RuntimeError("HTTP 401"))
+    clock.advance(31 * 60)
+    mon.tick()                                                          # a new failure starts at 1 again
+    assert [e["count"] for e in store.events() if e["event"] == "context_error"] == [1, 10, 100, 1]
+
+
 def test_expiry_and_new_signal_needed(tmp_path):
     mon, client, sender, clock, _ = make(tmp_path)
     mon.tick()

@@ -385,8 +385,14 @@ class Monitor:
         # every age and validity check below uses times taken after the slow calls.
         try:
             self.refresh_context(self.now())
+            # A wait between retries is not a success.
+            if not self.st.get("context_error") and (n := self.st["ops"].pop("context_error_count", 0)):
+                self.store.write("context_ok", after_errors=n)
         except Exception as exc:
-            self.store.write("context_error", error=str(exc)[:200])
+            n = self.st["ops"].get("context_error_count", 0) + 1
+            self.st["ops"]["context_error_count"] = n
+            if n in (1, 10, 100, 1000):
+                self.store.write("context_error", count=n, error=str(exc)[:200])
             if not rules.market_closed_by_clock(self.now()):
                 self.ops_notice("context", f"could not refresh 15-min/daily candles: {exc}. "
                                 "New entry suggestions are blocked until chart data is fresh.")

@@ -17,3 +17,4 @@ eia_family = true
 financing_pct_year = 45.0
 notify_command = "hermes send --to telegram --quiet"
 journal_dir = "~/.tradingagents/markets/wti"
+stopped_setups = ["BREAKOUT", "FAILED_BREAK", "ORB_LONDON", "ORB_NY", "RANGE_REVERSAL", "TREND_PULLBACK", "EIA_REACTION"]   # 2026-12-26 Irakli: all failed the 2013-2021 history test

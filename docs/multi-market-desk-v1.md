@@ -98,7 +98,8 @@ The same go/no-go rule as Brent, **per market and per family**: checkpoint at 30
 
 ## Stopped setups (2026-12-26)
 
-- **Rule (Irakli):** history first. A setup that fails its historical test (the whole likely range of its average R after costs is below 0) leaves the live desks. New ideas go live on paper only after they pass one.
+- **Rule (Irakli):** history first. A setup trades on paper only after it passes a registered historical test: average R after costs with t of at least 3 on the older years, both halves positive, better than a fair comparison, then confirmed once on the recent years, which stay closed until then.
 - **`stopped_setups` (config list, default empty):** a listed setup is still detected and journaled with the status `stopped`, but gets no paper trade, card, alert or lab twin. The other setups are unchanged, and it is not a rule field, so they keep their counts. A misspelled name is refused at start.
-- **NAS100:** BREAKOUT, ORB_LONDON and RANGE_REVERSAL are stopped.
-- **Undo:** remove the name from the list and restart that desk.
+- **NAS100, EURUSD and WTI:** none of their setups passed, so all are stopped and these desks are switched off (`systemctl disable --now brent-market@<name>`).
+- **Brent:** only BREAKOUT and FAILED_BREAK stay on, for the NORTH practice-order test. They failed too, so `alerts_enabled` is false.
+- **Undo:** remove the name from the list, then `systemctl enable --now brent-market@<name>`.
